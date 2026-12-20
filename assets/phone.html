@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1420">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Virtual Stream Deck</title>
+  <meta name="description" content="Remote for Virtual Stream Deck: play sounds on your PC from your phone.">
+  <link rel="stylesheet" href="renderer/ui.css">
+</head>
+<body>
+  <div class="phone">
+    <header class="phone-head">
+      <div class="phone-title">
+        <span class="wordmark">Virtual Stream Deck</span>
+        <span class="conn" id="conn" role="status">Connecting</span>
+      </div>
+      <nav class="tabs" id="tabs" role="tablist" aria-label="Boards"></nav>
+    </header>
+
+    <main class="phone-main">
+      <div class="pads" id="pads">
+        <div class="pad pad--skeleton" aria-hidden="true"></div>
+        <div class="pad pad--skeleton" aria-hidden="true"></div>
+        <div class="pad pad--skeleton" aria-hidden="true"></div>
+        <div class="pad pad--skeleton" aria-hidden="true"></div>
+      </div>
+      <p class="credit">Made by Maxern in association with Bythorn</p>
+      <noscript><p class="hint">Virtual Stream Deck needs JavaScript turned on.</p></noscript>
+    </main>
+
+    <footer class="dock">
+      <button class="btn btn--primary btn--big" id="stopAll" type="button" data-t="stop">Stop all</button>
+      <label class="btn btn--big" id="uploadLabel"><span data-t="upload">Upload</span><input type="file" id="upload" accept="audio/*,video/*" multiple class="visually-hidden"></label>
+      <div class="dock-switches">
+        <label class="switch"><input type="checkbox" id="monitorOn"><span data-t="monitor">Hear it</span></label>
+        <label class="switch"><input type="checkbox" id="micOn"><span data-t="mic">My mic</span></label>
+      </div>
+    </footer>
+  </div>
+  <div class="toast-region" id="toasts" role="status" aria-live="polite"></div>
+  <script src="renderer/phone.js"></script>
+</body>
+</html>

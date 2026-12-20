@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pair_title">Spáruj s počítačem</string>
+    <string name="pair_body">Na PC otevři Virtual Stream Deck, klikni na Připojit mobil, vyber Android aplikace a naskenuj kód 2.</string>
+    <string name="scan">Naskenovat QR kód</string>
+    <string name="bad_code">Tohle není kód Virtual Stream Decku. Naskenuj kód 2 v okně Připojit mobil.</string>
+    <string name="searching">Hledám tvůj počítač…</string>
+    <string name="lost_title">Počítač nenalezen</string>
+    <string name="lost_body">Zkontroluj, že na PC běží Virtual Stream Deck a mobil je na stejné Wi-Fi.</string>
+    <string name="retry">Zkusit znovu</string>
+    <string name="repair">Spárovat znovu</string>
+</resources>

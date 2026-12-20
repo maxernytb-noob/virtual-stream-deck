@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Virtual Stream Deck</string>
+    <string name="pair_title">Pair with your PC</string>
+    <string name="pair_body">On the PC, open Virtual Stream Deck, click Connect phone, choose Android app and scan code 2.</string>
+    <string name="scan">Scan QR code</string>
+    <string name="bad_code">That is not a Virtual Stream Deck code. Scan code 2 in the Connect phone window.</string>
+    <string name="searching">Looking for your PC…</string>
+    <string name="lost_title">Can\'t find your PC</string>
+    <string name="lost_body">Make sure Virtual Stream Deck is running on the PC and your phone is on the same Wi-Fi.</string>
+    <string name="retry">Try again</string>
+    <string name="repair">Pair again</string>
+    <string name="credit">Made by Maxern in association with Bythorn</string>
+</resources>
