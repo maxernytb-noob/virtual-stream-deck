@@ -122,17 +122,17 @@ pub fn open(target: &str) {
         .spawn();
 }
 
-/// Ready-made Keys pads: (app, English label, Czech label, what to bind in the app, combo we send).
+/// Ready-made Keys pads: (app, English label, Czech label, where to bind it in English, in Czech, combo we send).
 /// Ctrl+Alt+Shift+F13..F20 collide with nothing a person types; the app records them once.
-pub const PRESETS: &[(&str, &str, &str, &str, &str)] = &[
-    ("Discord", "Mute mic", "Ztlumit mikrofon", "Settings > Keybinds > Toggle Mute", "Ctrl+Alt+Shift+F13"),
-    ("Discord", "Deafen (mute all)", "Úplně ztlumit (deafen)", "Settings > Keybinds > Toggle Deafen", "Ctrl+Alt+Shift+F14"),
-    ("OBS", "Start stream", "Spustit stream", "Settings > Hotkeys > Start Streaming", "Ctrl+Alt+Shift+F15"),
-    ("OBS", "Stop stream", "Zastavit stream", "Settings > Hotkeys > Stop Streaming", "Ctrl+Alt+Shift+F16"),
-    ("OBS", "Start recording", "Spustit nahrávání", "Settings > Hotkeys > Start Recording", "Ctrl+Alt+Shift+F17"),
-    ("OBS", "Stop recording", "Zastavit nahrávání", "Settings > Hotkeys > Stop Recording", "Ctrl+Alt+Shift+F18"),
-    ("OBS", "Pause recording", "Pauza nahrávání", "Settings > Hotkeys > Pause Recording", "Ctrl+Alt+Shift+F19"),
-    ("OBS", "Save replay", "Uložit replay", "Settings > Hotkeys > Save Replay", "Ctrl+Alt+Shift+F20"),
+pub const PRESETS: &[(&str, &str, &str, &str, &str, &str)] = &[
+    ("Discord", "Mute mic", "Ztlumit mikrofon", "User Settings > Keybinds > Add a Keybind > Toggle Mute", "Uživatelská nastavení > Klávesové zkratky > Přidat klávesovou zkratku > Ztlumit / Zrušit ztlumení", "Ctrl+Alt+Shift+F13"),
+    ("Discord", "Deafen (mute all)", "Úplně ztlumit (deafen)", "User Settings > Keybinds > Add a Keybind > Toggle Deafen", "Uživatelská nastavení > Klávesové zkratky > Přidat klávesovou zkratku > Ohlušit / Zrušit ohlušení", "Ctrl+Alt+Shift+F14"),
+    ("OBS", "Start stream", "Spustit stream", "Settings > Hotkeys > Start Streaming", "Nastavení > Klávesové zkratky > Start Streaming (česky Spustit vysílání)", "Ctrl+Alt+Shift+F15"),
+    ("OBS", "Stop stream", "Zastavit stream", "Settings > Hotkeys > Stop Streaming", "Nastavení > Klávesové zkratky > Stop Streaming (česky Zastavit vysílání)", "Ctrl+Alt+Shift+F16"),
+    ("OBS", "Start recording", "Spustit nahrávání", "Settings > Hotkeys > Start Recording", "Nastavení > Klávesové zkratky > Start Recording (česky Spustit nahrávání)", "Ctrl+Alt+Shift+F17"),
+    ("OBS", "Stop recording", "Zastavit nahrávání", "Settings > Hotkeys > Stop Recording", "Nastavení > Klávesové zkratky > Stop Recording (česky Zastavit nahrávání)", "Ctrl+Alt+Shift+F18"),
+    ("OBS", "Pause recording", "Pauza nahrávání", "Settings > Hotkeys > Pause Recording", "Nastavení > Klávesové zkratky > Pause Recording (česky Pozastavit nahrávání)", "Ctrl+Alt+Shift+F19"),
+    ("OBS", "Save replay", "Uložit replay", "Settings > Hotkeys > Save Replay", "Nastavení > Klávesové zkratky > Save Replay (česky Uložit záznam)", "Ctrl+Alt+Shift+F20"),
 ];
 
 #[cfg(test)]
@@ -143,6 +143,6 @@ mod tests {
         assert_eq!(super::vk_for("F13"), Some(0x7C));
         assert_eq!(super::vk_for("M"), Some(b'M' as u16));
         assert!(super::vk_for("Nope").is_none());
-        assert!(super::PRESETS.iter().all(|p| p.4.split('+').all(|k| super::vk_for(k).is_some())));
+        assert!(super::PRESETS.iter().all(|p| p.5.split('+').all(|k| super::vk_for(k).is_some())));
     }
 }

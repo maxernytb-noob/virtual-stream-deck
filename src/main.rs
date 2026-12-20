@@ -85,6 +85,8 @@ struct App {
     dirty: bool,
     lang: String,
     settings_open: bool,
+    /// Index into actions::PRESETS whose setup guide is open.
+    help: Option<usize>,
     hex_edit: String,
     tour: Option<usize>,
     anchors: HashMap<&'static str, Rect>,
@@ -146,6 +148,7 @@ impl App {
             dirty: false,
             lang,
             settings_open,
+            help: (cfg!(debug_assertions) && std::env::var("VSD_SHOW").as_deref() == Ok("help")).then_some(0),
             hex_edit: accent_hex,
             tour,
             anchors: HashMap::new(),
@@ -331,7 +334,7 @@ impl App {
                 Act::Connect => {
                     let token = self.shared.lock().unwrap().cfg.token.clone();
                     let ip = server::lan_ip().unwrap_or_else(|| "127.0.0.1".into());
-                    let url = format!("http://{ip}:{}/?t={token}", server::PORT);
+                    let url = format!("http://{ip}:{}/?t={token}", server::port());
                     self.qr = make_qr(url);
                 }
             }
@@ -435,6 +438,7 @@ impl eframe::App for App {
         }
         self.deck(ui, &mut sh, &mut acts);
         self.settings_modal(&ctx, &mut sh);
+        self.help_modal(&ctx);
         self.tour_overlay(&ctx, &mut sh);
         if self.dirty && !ctx.input(|i| i.pointer.any_down()) {
             sh.cfg.save();
@@ -710,7 +714,7 @@ impl App {
                             Action::Keys { combo } => {
                                 field(ui, t.preset, |ui| {
                                     egui::ComboBox::from_id_salt("preset").selected_text(t.preset_pick).width(200.0).show_ui(ui, |ui| {
-                                        for (app, en, cs, _, keys) in actions::PRESETS {
+                                        for (app, en, cs, _, _, keys) in actions::PRESETS {
                                             let label = format!("{app}: {}", if self.lang == "cs" { cs } else { en });
                                             if ui.selectable_label(combo == keys, &label).clicked() {
                                                 *combo = keys.to_string();
@@ -737,11 +741,16 @@ impl App {
                                         }
                                     });
                                 });
-                                let hint = match actions::PRESETS.iter().find(|p| p.4 == combo.as_str()) {
-                                    Some((app, _, _, place, _)) => fill(t.bind_hint, &[("app", app), ("where", place)]),
+                                let preset_ix = actions::PRESETS.iter().position(|p| p.5 == combo.as_str());
+                                let preset = preset_ix.map(|i| &actions::PRESETS[i]);
+                                let hint = match preset {
+                                    Some((app, _, _, en, cs, _)) => fill(t.bind_hint, &[("app", app), ("where", if self.lang == "cs" { cs } else { en })]),
                                     None => t.focus_hint.to_string(),
                                 };
                                 ui.add_sized([320.0, 40.0], egui::Label::new(RichText::new(hint).size(12.5).color(MUTED)).wrap());
+                                if preset_ix.is_some() && pill(ui, t.help, Look::Normal, false, true).clicked() {
+                                    self.help = preset_ix;
+                                }
                             }
                             Action::Media { key } => field(ui, t.media_label, |ui| {
                                 let all = [MediaKey::PlayPause, MediaKey::Next, MediaKey::Previous, MediaKey::VolumeUp, MediaKey::VolumeDown, MediaKey::Mute];
@@ -898,8 +907,51 @@ impl App {
         });
     }
 
-    fn settings_modal(&mut self, ctx: &egui::Context, sh: &mut Shared) {
-        if !self.settings_open {
+    /// Step-by-step guide for binding a Discord/OBS preset, with its own send button.
+    fn help_modal(&mut self, ctx: &egui::Context) {
+        let Some((app, en, cs, where_en, where_cs, keys)) = self.help.and_then(|i| actions::PRESETS.get(i)).copied() else { return };
+        let t = self.t();
+        let cs_ui = self.lang == "cs";
+        let place = if cs_ui { where_cs } else { where_en };
+        let combo_text = keys.replace('+', " + ");
+        let mut close = false;
+        let resp = egui::Modal::new(Id::unique("help"))
+            .frame(egui::Frame::new().fill(PAPER3).corner_radius(CornerRadius::same(20)).inner_margin(Margin::same(24)))
+            .backdrop_color(Color32::from_black_alpha(170))
+            .show(ctx, |ui| {
+                ui.set_width(460.0);
+                ui.label(RichText::new(format!("{app}: {}", if cs_ui { cs } else { en })).font(FontId::new(24.0, display())).color(INK));
+                ui.add_space(14.0);
+                for (i, step) in t.help_steps.iter().enumerate() {
+                    ui.horizontal_top(|ui| {
+                        ui.label(RichText::new(format!("{}", i + 1)).font(FontId::new(15.0, semibold())).color(accent()));
+                        ui.add_space(6.0);
+                        ui.add(egui::Label::new(RichText::new(fill(step, &[("app", app), ("where", place), ("combo", &combo_text)])).size(14.0).color(INK)).wrap());
+                    });
+                    ui.add_space(8.0);
+                }
+                ui.add_space(10.0);
+                ui.horizontal(|ui| {
+                    if pill(ui, t.send_test, Look::Normal, false, true).clicked() {
+                        std::thread::spawn(move || {
+                            std::thread::sleep(Duration::from_secs(3));
+                            actions::send_combo(keys);
+                        });
+                        self.toast(t.sent_soon.into(), false);
+                    }
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if pill(ui, t.close, Look::Primary, false, true).clicked() {
+                            close = true;
+                        }
+                    });
+                });
+            });
+        if close || resp.should_close() {
+            self.help = None;
+        }
+    }
+
+    fn settings_modal(&mut self, ctx: &egui::Context, sh: &mut Shared) {        if !self.settings_open {
             return;
         }
         let t = self.t();
@@ -1338,7 +1390,7 @@ fn main() -> eframe::Result {
     let tx = engine::spawn(shared.clone());
     if let Err(e) = server::spawn(shared.clone(), tx.clone()) {
         // Already running (maybe hidden in the tray): ask that copy to show its window, then leave.
-        if let Ok(mut s) = std::net::TcpStream::connect(("127.0.0.1", server::PORT)) {
+        if let Ok(mut s) = std::net::TcpStream::connect(("127.0.0.1", server::port())) {
             use std::io::Write;
             if s.write_all(b"GET /show HTTP/1.0\r\n\r\n").is_ok() {
                 return Ok(());
@@ -1346,7 +1398,7 @@ fn main() -> eframe::Result {
         }
         rfd::MessageDialog::new()
             .set_title("Virtual Stream Deck")
-            .set_description(fill(tr(&lang).port_busy, &[("port", &server::PORT.to_string()), ("err", &e)]))
+            .set_description(fill(tr(&lang).port_busy, &[("port", &server::port().to_string()), ("err", &e)]))
             .set_level(rfd::MessageLevel::Error)
             .show();
         return Ok(());

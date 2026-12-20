@@ -8,7 +8,17 @@ use std::net::{TcpListener, TcpStream, UdpSocket};
 use std::sync::mpsc::Sender;
 use std::time::Duration;
 
-pub const PORT: u16 = 4848;
+pub const DEFAULT_PORT: u16 = 4848;
+
+/// 4848; debug builds take VSD_PORT so a test copy can run beside the real app.
+pub fn port() -> u16 {
+    if cfg!(debug_assertions) {
+        if let Some(p) = std::env::var("VSD_PORT").ok().and_then(|v| v.parse().ok()) {
+            return p;
+        }
+    }
+    DEFAULT_PORT
+}
 const MAX_UPLOAD: usize = 60 * 1024 * 1024;
 
 const PHONE_HTML: &[u8] = include_bytes!("../assets/phone.html");
@@ -35,14 +45,14 @@ pub const APP_DOWNLOAD: &str = "https://github.com/maxernytb-noob/virtual-stream
 pub const DISCOVERY_PORT: u16 = 4849;
 
 pub fn spawn(shared: SharedRef, tx: Sender<Cmd>) -> Result<(), String> {
-    let listener = TcpListener::bind(("0.0.0.0", PORT)).map_err(|e| e.to_string())?;
+    let listener = TcpListener::bind(("0.0.0.0", port())).map_err(|e| e.to_string())?;
     // Reply to the app's broadcast with our HTTP port; the app then proves the pairing with its token over HTTP.
     if let Ok(udp) = std::net::UdpSocket::bind(("0.0.0.0", DISCOVERY_PORT)) {
         std::thread::spawn(move || {
             let mut buf = [0u8; 16];
             while let Ok((n, from)) = udp.recv_from(&mut buf) {
                 if &buf[..n] == b"VSD?" {
-                    let _ = udp.send_to(format!("VSD! {PORT}").as_bytes(), from);
+                    let _ = udp.send_to(format!("VSD! {}", port()).as_bytes(), from);
                 }
             }
         });
