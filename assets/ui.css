@@ -207,3 +207,14 @@ dialog.connect::backdrop { background: color-mix(in oklab, var(--color-well) 75%
 
 @media (max-width: 70rem) { .desk { grid-template-columns: minmax(0, 1fr) 300px; } .editor { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .pad.is-playing .pad-index, .pad--skeleton { animation: none; } }
+/* Phone on its side: short screen, so smaller pads, more per row, slimmer bars. */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .phone .pads { grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); }
+  .phone .pad { aspect-ratio: 1.5 / 1; padding: var(--space-sm); }
+  .phone .pad-name { font-size: var(--text-md, 1rem); -webkit-line-clamp: 2; }
+  .phone-head { padding-block: var(--space-xs, 0.25rem); }
+  .phone-main { padding: var(--space-sm); }
+  .phone-main .credit { margin-top: var(--space-md); }
+  .dock { grid-template-columns: auto auto 1fr; padding-block: var(--space-xs, 0.25rem) calc(var(--space-xs, 0.25rem) + env(safe-area-inset-bottom)); }
+  .dock-switches { grid-column: auto; justify-content: flex-end; }
+}
