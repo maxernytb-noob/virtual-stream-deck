@@ -159,7 +159,7 @@ class MainActivity : Activity() {
         w.loadUrl("http://$host/?t=" + Uri.encode(token))
         web?.destroy()
         web = w
-        setContentView(w)
+        setScreen(w)
     }
 
     @Deprecated("Activity result API needs AndroidX; plain Activity keeps the APK tiny.")
@@ -179,7 +179,7 @@ class MainActivity : Activity() {
         if (error != null) col.addView(text(error, 15f, ERROR, false))
         col.addView(button(getString(R.string.scan), true) { scan() })
         col.addView(text(getString(R.string.credit), 12f, MUTED, false))
-        setContentView(col)
+        setScreen(col)
     }
 
     private fun showMessage(title: String, body: String?, actions: Boolean) {
@@ -195,7 +195,29 @@ class MainActivity : Activity() {
                 scan()
             })
         }
-        setContentView(col)
+        setScreen(col)
+    }
+
+    /**
+     * Android 15 draws apps edge to edge, under the clock and the gesture bar.
+     * Pad the screen by the system bars so the page header never sits under the status bar.
+     */
+    private fun setScreen(content: View) {
+        val frame = android.widget.FrameLayout(this)
+        frame.setBackgroundColor(PAPER)
+        frame.addView(content)
+        frame.setOnApplyWindowInsetsListener { v, insets ->
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                val b = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
+                v.setPadding(b.left, b.top, b.right, b.bottom)
+            } else {
+                @Suppress("DEPRECATION")
+                v.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+            }
+            insets
+        }
+        setContentView(frame)
+        frame.requestApplyInsets()
     }
 
     private fun column() = LinearLayout(this).apply {

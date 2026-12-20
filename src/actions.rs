@@ -25,10 +25,12 @@ struct Input {
 #[link(name = "user32")]
 unsafe extern "system" {
     fn SendInput(n: u32, inputs: *const Input, size: i32) -> u32;
+    fn MapVirtualKeyW(code: u32, map_type: u32) -> u32;
 }
 
 const KEYUP: u32 = 0x2;
 const UNICODE: u32 = 0x4;
+const EXTENDED: u32 = 0x1;
 
 fn key(vk: u16, scan: u16, flags: u32) -> Input {
     Input { kind: 1, ki: KeybdInput { vk, scan, flags, time: 0, extra: 0 }, _pad: [0; 8] }
@@ -66,15 +68,27 @@ fn vk_for(token: &str) -> Option<u16> {
     })
 }
 
-/// Press "Ctrl+Shift+M": modifiers down in order, key tap, modifiers up in reverse.
+/// A key event that looks like a real keyboard: virtual key plus its hardware scan code.
+fn physical(vk: u16, up: bool) -> Input {
+    // SAFETY: pure lookup, MAPVK_VK_TO_VSC.
+    let scan = unsafe { MapVirtualKeyW(vk as u32, 0) } as u16;
+    // Navigation keys live on the extended part of the keyboard.
+    let ext = if matches!(vk, 0x21..=0x28 | 0x2D | 0x2E) { EXTENDED } else { 0 };
+    key(vk, scan, ext | if up { KEYUP } else { 0 })
+}
+
+/// Press "Ctrl+Shift+M": modifiers down in order, hold, then release in reverse.
+/// The hold matters: OBS polls key state every few ms and misses a press released in the same instant.
 pub fn send_combo(combo: &str) -> bool {
     let Some(vks) = combo.split('+').map(vk_for).collect::<Option<Vec<u16>>>() else { return false };
     if vks.is_empty() {
         return false;
     }
-    let mut inputs: Vec<Input> = vks.iter().map(|&v| key(v, 0, 0)).collect();
-    inputs.extend(vks.iter().rev().map(|&v| key(v, 0, KEYUP)));
-    send(&inputs);
+    std::thread::spawn(move || {
+        send(&vks.iter().map(|&v| physical(v, false)).collect::<Vec<_>>());
+        std::thread::sleep(std::time::Duration::from_millis(60));
+        send(&vks.iter().rev().map(|&v| physical(v, true)).collect::<Vec<_>>());
+    });
     true
 }
 
